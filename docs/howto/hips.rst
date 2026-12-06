@@ -57,6 +57,30 @@ The arguments passed to ``reproject_to_hips`` above are all required:
   :func:`~reproject.reproject_interp`, :func:`~reproject.reproject_exact`, or
   :func:`~reproject.reproject_adaptive`.
 
+Combining existing HiPS datasets
+================================
+
+Suppose you have already generated PNG HiPS datasets for two adjacent fields
+and want to browse them as a single survey. If both datasets use the same
+coordinate frame, tile format, and tile size, you can combine their local
+directories with :func:`~reproject.hips.coadd_hips`:
+
+.. code-block:: python
+
+    from reproject.hips import coadd_hips
+
+    coadd_hips(['field_east', 'field_west'], output_directory='both_fields')
+
+Pass the survey directories that contain the ``properties`` files. The output
+directory must not already exist. You can serve ``both_fields`` in the same way
+as an individual survey (see below).
+
+Tiles found in only one input are copied. When both surveys contain the same
+tile, PNG tiles are combined using their transparency; the pixel values are
+not averaged. Combining overlapping FITS or JPEG tiles is not supported. To
+average overlapping measurements from the original images, use
+:func:`~reproject.mosaicking.reproject_and_coadd` before generating the HiPS.
+
 Viewing the result
 ==================
 
