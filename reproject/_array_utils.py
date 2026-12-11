@@ -116,6 +116,11 @@ def _clip_coords(image, coords):
 
     coords = coords.copy()
     for i in range(coords.shape[0]):
+        # scipy 2.0 and later raise an error for non-finite coordinates (which
+        # can occur e.g. for pixels that fail round-tripping) rather than
+        # returning cval, so we move these out of bounds, where the output is
+        # then reset to cval.
+        coords[i][~np.isfinite(coords[i])] = -1
         coords[i][(coords[i] < 0) & (coords[i] >= -0.5)] = 0
         coords[i][(coords[i] < shape[i] - 0.5) & (coords[i] >= shape[i] - 1)] = shape[i] - 1
 
@@ -250,19 +255,10 @@ def map_coordinates(
             # inside it (plus the interpolation padding), since the coordinates
             # can cover a region much smaller than the chunk, in which case only
             # that region needs to be accessed and, for non-native data (which
-            # scipy's map_coordinates copies internally), copied. Coordinates
-            # can be NaN (e.g. for pixels that fail round-tripping), which the
-            # interpolation turns into NaN values, so the bounding box is
-            # computed from the finite coordinates, keeping the whole (padded)
-            # chunk if there are none.
-            for idim, slc in enumerate(chunk):
-                finite = coords_subset[idim][np.isfinite(coords_subset[idim])]
-                if len(finite) > 0:
-                    start = max(0, int(np.floor(finite.min())) - padding)
-                    stop = min(original_shape[idim], int(np.ceil(finite.max())) + 1 + padding)
-                else:
-                    start = max(0, slc.start - padding)
-                    stop = min(original_shape[idim], slc.stop + padding)
+            # scipy's map_coordinates copies internally), copied.
+            for idim in range(len(chunk)):
+                start = max(0, int(np.floor(coords_subset[idim].min())) - padding)
+                stop = min(original_shape[idim], int(np.ceil(coords_subset[idim].max())) + 1 + padding)
                 chunk[idim] = slice(start, stop)
                 coords_subset[idim, :] -= start
 
