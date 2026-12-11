@@ -309,6 +309,12 @@ def aia_test_data(request):
     else:
         raise ValueError("file_format should be fits or asdf")
 
+    # sunpy 8.1 and later keep the celestial axes of Map.wcs in the units of
+    # the metadata (arcsec for AIA) rather than converting them to degrees, so
+    # round-trip through a header to always get a target WCS in degrees, which
+    # is what the cdelt below and the reference files assume.
+    target_wcs = WCS(target_wcs.to_header())
+
     # Reproject to an observer on Venus
 
     target_wcs.wcs.cdelt = ([24, 24] * u.arcsec).to(u.deg)
