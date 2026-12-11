@@ -1,3 +1,4 @@
+import dask.array as da
 import numpy as np
 from astropy.coordinates import SkyCoord
 from astropy_healpix import HEALPix, npix_to_nside
@@ -141,6 +142,11 @@ def image_to_healpix(data, wcs_in, coord_system_out, nside, order="bilinear", ne
 
     if isinstance(order, str):
         order = ORDER[order]
+
+    # scipy 2.0 and later no longer convert dask arrays to Numpy arrays in
+    # map_coordinates, so we do this explicitly here
+    if isinstance(data, da.Array):
+        data = data.compute()
 
     healpix_data = map_coordinates(
         data,
