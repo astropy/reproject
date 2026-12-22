@@ -50,7 +50,7 @@ def test_overlap_direction(clockwise1, clockwise2):
 
 @pytest.mark.parametrize("scale", [1, 10])
 @pytest.mark.parametrize("step", [0.05, 0.0878, 0.1, 0.125])
-@pytest.mark.parametrize("angle", [0, 30, 45])
+@pytest.mark.parametrize("angle", [0, 0.9, 30, 45])
 def test_overlaps_add_up(scale, step, angle):
     # Regression test for lost overlap where corners fall on edges or edges
     # coincide: the overlaps of one pixel with a grid that covers it add up to
