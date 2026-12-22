@@ -46,3 +46,39 @@ def test_overlap_direction(clockwise1, clockwise2):
     overlap, area_ratio = compute_overlap(ilon, ilat, olon, olat)
     np.testing.assert_allclose(overlap, 0.5 * EPS**2, rtol=1e-7)
     np.testing.assert_allclose(area_ratio, 1, rtol=1e-7)
+
+
+@pytest.mark.parametrize("scale", [1, 10])
+@pytest.mark.parametrize("step", [0.05, 0.0878, 0.1, 0.125])
+@pytest.mark.parametrize("angle", [0, 30, 45])
+def test_overlaps_add_up(scale, step, angle):
+    # Regression test for lost overlap where corners fall on edges or edges
+    # coincide: the overlaps of one pixel with a grid that covers it add up to
+    # the area of that pixel.
+
+    # A grid of 0.125 or 1.25 degree pixels
+    edges = np.radians(scale * 0.125 * np.arange(-8, 9))
+    ilon0, ilat0 = np.meshgrid(edges[:-1], edges[:-1])
+    ilon1, ilat1 = np.meshgrid(edges[1:], edges[1:])
+    ilon = np.stack([ilon0, ilon1, ilon1, ilon0], axis=-1).reshape(-1, 4)
+    ilat = np.stack([ilat0, ilat0, ilat1, ilat1], axis=-1).reshape(-1, 4)
+
+    # Square pixels with this step, rotated about the centre of the grid
+    index = np.arange(-4, 4)
+    x0, y0 = (v.ravel() for v in np.meshgrid(index, index))
+    x = scale * step * (x0[:, None] + np.array([0, 1, 1, 0]))
+    y = scale * step * (y0[:, None] + np.array([0, 0, 1, 1]))
+    c, s = np.cos(np.radians(angle)), np.sin(np.radians(angle))
+    olon, olat = np.radians(c * x - s * y), np.radians(s * x + c * y)
+
+    n_in, n_out = len(ilon), len(olon)
+    overlap, _ = compute_overlap(
+        np.repeat(ilon, n_out, axis=0),
+        np.repeat(ilat, n_out, axis=0),
+        np.tile(olon, (n_in, 1)),
+        np.tile(olat, (n_in, 1)),
+    )
+    total = overlap.reshape(n_in, n_out).sum(axis=0)
+    area, _ = compute_overlap(olon, olat, olon, olat)
+
+    np.testing.assert_allclose(total, area, rtol=1e-6)

@@ -41,7 +41,7 @@ There are several existing algorithms that can be used to reproject data:
   appropriate for any field of view. However, this comes at
   a significant performance cost. This is the `algorithm used by the Montage
   package <http://montage.ipac.caltech.edu/docs/algorithms.html>`_, and we have
-  implemented it here using the same core algorithm. Note that this is only
+  implemented the same method here. Note that this is only
   suitable for data being reprojected between spherical celestial coordinates on
   the sky that share the same origin (that is, it cannot be used to reproject
   non-celestial coordinates or from coordinates on the sky to coordinates on the
