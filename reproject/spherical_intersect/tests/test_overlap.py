@@ -101,3 +101,24 @@ def test_small_pixel_across_large_pixels():
         total += compute_overlap(ilon, ilat, olon, olat)[0]
 
     np.testing.assert_allclose(total, size**2 * np.cos(lat), rtol=1e-6)
+
+
+@pytest.mark.parametrize("clockwise", [False, True])
+@pytest.mark.parametrize("start", range(4))
+def test_equal_corners(start, clockwise):
+    # A pixel that touches a pole can have two equal corners. Two such halves
+    # of a pixel overlap with another pixel as much as the whole pixel does.
+
+    lon = np.radians([[30, 31, 31, 30]])
+    lat = np.radians([[40, 40, 41, 41]])
+    order = np.roll([0, 1, 2, 3], start)
+    if clockwise:
+        order = order[::-1]
+
+    for shift in (0, np.radians(0.3)):
+        whole, _ = compute_overlap(lon, lat, lon + shift, lat + shift)
+        halves = 0
+        for corners in ([0, 1, 2, 2], [0, 0, 2, 3]):
+            half = np.array(corners)[order]
+            halves += compute_overlap(lon[:, half], lat[:, half], lon + shift, lat + shift)[0]
+        np.testing.assert_allclose(halves, whole, rtol=1e-9)

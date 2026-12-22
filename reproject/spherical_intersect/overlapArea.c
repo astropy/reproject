@@ -293,25 +293,25 @@ double computeOverlap(double *ilon, double *ilat, double *olon, double *olat,
 
 void EnsureCounterClockWise(Vec *V) {
 
-  // Make sure that the polygon is counter-clockwise. For now we assume that we
-  // are dealing with convex quadrilaterals, and therefore we can just check
-  // the two first sides of the polygon.
+  // Make sure that the polygon is counter-clockwise. The two diagonals give the
+  // direction of a convex quadrilateral, also if two neighbouring corners are
+  // equal, as in a pixel that touches a pole.
 
   Vec S1, S2, C;
   double dir;
   double tmp;
 
-  S1.x = V[1].x - V[0].x;
-  S1.y = V[1].y - V[0].y;
-  S1.z = V[1].z - V[0].z;
+  S1.x = V[2].x - V[0].x;
+  S1.y = V[2].y - V[0].y;
+  S1.z = V[2].z - V[0].z;
 
-  S2.x = V[2].x - V[1].x;
-  S2.y = V[2].y - V[1].y;
-  S2.z = V[2].z - V[1].z;
+  S2.x = V[3].x - V[1].x;
+  S2.y = V[3].y - V[1].y;
+  S2.z = V[3].z - V[1].z;
 
   Cross(&S1, &S2, &C);
 
-  dir = Dot(&V[1], &C);
+  dir = Dot(&V[0], &C);
 
   if (dir < 0) {
     tmp = V[2].x;
