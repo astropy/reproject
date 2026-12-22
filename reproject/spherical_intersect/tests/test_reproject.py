@@ -178,3 +178,23 @@ def test_reproject_flipping():
 
     np.testing.assert_allclose(footprint1, footprint2, rtol=1.0e-10)
     np.testing.assert_allclose(footprint1, footprint3, rtol=1.0e-10)
+
+
+def test_no_footprint_outside_shared_edge():
+    # The outer edge of the input falls on pixel edges of the output. Output
+    # pixels that only touch it have no overlap with the input.
+    wcs_in = WCS(naxis=2)
+    wcs_in.wcs.ctype = "RA---TAN", "DEC--TAN"
+    wcs_in.wcs.crval = 30, 20
+    wcs_in.wcs.cdelt = -0.1, 0.1
+    wcs_in.wcs.crpix = 10.5, 10.5
+    wcs_out = wcs_in.deepcopy()
+    wcs_out.wcs.cdelt = -0.025, 0.025
+    wcs_out.wcs.crpix = 50.5, 50.5
+
+    array, footprint = _reproject_celestial(np.ones((20, 20)), wcs_in, wcs_out, (100, 100))
+
+    expected = np.zeros((100, 100))
+    expected[10:90, 10:90] = 1
+    np.testing.assert_allclose(footprint, expected, rtol=1e-6)
+    np.testing.assert_equal(np.isnan(array), expected == 0)
