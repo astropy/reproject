@@ -82,3 +82,22 @@ def test_overlaps_add_up(scale, step, angle):
     area, _ = compute_overlap(olon, olat, olon, olat)
 
     np.testing.assert_allclose(total, area, rtol=1e-6)
+
+
+def test_small_pixel_across_large_pixels():
+    # Output pixels of 0.01 arcsec lie across the common edge of two input
+    # pixels of 10 degrees: the two overlaps add up to the area of the output
+    # pixel.
+
+    size = np.radians(0.01 / 3600)
+    lat = np.radians(np.linspace(1, 9, 50))
+    olon = np.radians(40) + size * np.tile([-0.5, 0.5, 0.5, -0.5], (50, 1))
+    olat = lat[:, None] + size * np.array([-0.5, -0.5, 0.5, 0.5])
+
+    total = 0
+    for lon in (30, 40):
+        ilon = np.radians(np.tile([lon, lon + 10, lon + 10, lon], (50, 1)))
+        ilat = np.radians(np.tile([0, 0, 10, 10], (50, 1)))
+        total += compute_overlap(ilon, ilat, olon, olat)[0]
+
+    np.testing.assert_allclose(total, size**2 * np.cos(lat), rtol=1e-6)

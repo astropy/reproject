@@ -338,7 +338,7 @@ void EnsureCounterClockWise(Vec *V) {
  */
 void ComputeIntersection(Vec *P, Vec *Q, Vec *V, int *nv) {
   Vec tmp[2][20];
-  Vec Qdir;
+  Vec Qdir, edge;
   Vec *a, *b, *out;
   double sa, sb;
   int cur = 0;
@@ -349,9 +349,14 @@ void ComputeIntersection(Vec *P, Vec *Q, Vec *V, int *nv) {
   n = NP;
 
   for (iq = 0; iq < NQ; ++iq) {
-    // The vector Qdir points to the inside of the edge. Two equal
-    // corners do not define an edge.
-    if (Cross(&Q[iq], &Q[(iq + 1) % NQ], &Qdir) == 0)
+    // The vector Qdir points to the inside of the edge. Taking the second
+    // corner relative to the first keeps its precision for short edges.
+    // Two equal corners do not define an edge.
+    b = &Q[(iq + 1) % NQ];
+    edge.x = b->x - Q[iq].x;
+    edge.y = b->y - Q[iq].y;
+    edge.z = b->z - Q[iq].z;
+    if (Cross(&Q[iq], &edge, &Qdir) == 0)
       continue;
     Normalize(&Qdir);
 
