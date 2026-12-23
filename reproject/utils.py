@@ -93,11 +93,18 @@ def hdu_to_numpy_memmap(hdu):
     ):
         return hdu.data
 
+    # Integer FITS images with BLANK pixels can be decoded as floats with NaNs.
+    # Those floats are not the bytes stored in the file.
+    bitpix = hdu.header["BITPIX"]
+    data = hdu.data
+    if bitpix > 0 and data.dtype.kind == "f":
+        return data
+
     return np.memmap(
         hdu.fileinfo()["file"].name,
         mode="r",
-        dtype=hdu.data.dtype.newbyteorder(">"),
-        shape=hdu.data.shape,
+        dtype=data.dtype.newbyteorder(">"),
+        shape=data.shape,
         offset=hdu.fileinfo()["datLoc"],
     )
 
