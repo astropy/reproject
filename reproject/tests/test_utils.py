@@ -262,6 +262,22 @@ def test_pixel_to_pixel_chunked_roundtrip():
 
 
 class TestHDUToMemmap:
+    @pytest.mark.parametrize("raw", [False, True])
+    def test_blank_integer_pixels(self, tmp_path, raw):
+        path = tmp_path / "blank.fits"
+        pixels = np.array([[1, -999], [3, 4]], dtype=np.int16)
+        image = fits.PrimaryHDU(pixels)
+        image.header["BLANK"] = -999
+        image.writeto(path)
+
+        with fits.open(path, do_not_scale_image_data=raw) as hdul:
+            data = hdu_to_numpy_memmap(hdul[0])
+            if raw:
+                assert isinstance(data, np.memmap)
+                np.testing.assert_array_equal(data, pixels)
+            else:
+                np.testing.assert_allclose(data, [[1, np.nan], [3, 4]])
+
     def test_compressed(self, tmp_path):
 
         hdu = fits.CompImageHDU(data=np.random.random((128, 128)))
