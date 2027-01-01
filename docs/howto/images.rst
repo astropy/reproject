@@ -99,3 +99,36 @@ exactly the same way as above. The exception is
 :func:`~reproject.reproject_exact`, which computes the overlap of pixels as
 spherical polygons on the sky and therefore requires a 2-dimensional
 celestial WCS.
+
+Reprojecting an RGB image
+=========================
+
+To align a colour image with a two-dimensional FITS image, pass the path to
+the PNG or JPEG file directly. The file needs embedded Astronomy Visualization
+Metadata (AVM) describing its sky coordinates. Opening the image as a plain
+array first would lose that information.
+
+For example, suppose that ``sky.png`` is an RGB image with AVM and that
+``reference.fits`` contains the target image in its primary HDU:
+
+.. code-block:: python
+
+    from astropy.io import fits
+    from reproject import reproject_interp
+    from reproject.utils import as_transparent_rgb
+
+    target = fits.getheader("reference.fits")
+    rgb, footprint = reproject_interp("sky.png", target)
+    preview = as_transparent_rgb(rgb)
+    preview.save("aligned.png")
+
+The output has shape ``(3, ny, nx)``, with one plane per colour channel
+and the spatial dimensions of the reference image. The helper
+``as_transparent_rgb`` puts the channels last, flips the rows into image
+display order and makes pixels with missing values transparent. The saved
+PNG is a preview. Keep the target header with the array for further work
+in sky coordinates.
+
+To generate tiles instead, pass the original AVM-tagged image path as the
+first argument to :func:`~reproject.hips.reproject_to_hips` in the
+:doc:`hips` example.
